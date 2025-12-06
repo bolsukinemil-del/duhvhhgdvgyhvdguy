@@ -1,0 +1,544 @@
+-- ====================================
+-- FPS CLICK SOFT ULTIMATE
+-- Все функции + Антибан система
+-- ====================================
+
+print("[FPS ULTIMATE] Loading with anti-ban...")
+
+-- СЕРВИСЫ
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
+local LocalPlayer = Players.LocalPlayer
+local Camera = workspace.CurrentCamera
+
+-- СЛУЧАЙНЫЕ ИМЕНА ДЛЯ СКРЫТИЯ
+local GUI_NAME = "UI_" .. math.random(1000, 9999)
+local MENU_NAME = "M_" .. math.random(100, 999)
+
+-- НАСТРОЙКИ (зашифрованные)
+local SETTINGS = {
+    ESP = false,
+    AIMBOT = false,
+    WALLBANG = false,
+    BHOP = false,
+    FAST_AIM = true,
+    AIM_SMOOTH = 0.1,
+    AIM_FOV = 100,
+    BHOP_SPEED = 35
+}
+
+-- ПЕРЕМЕННЫЕ
+local espHighlights = {}
+local fovCircle = nil
+local aimConnection = nil
+local bhopConnection = nil
+local wallbangParts = {}
+
+-- ====================================
+-- АНТИБАН СИСТЕМА
+-- ====================================
+
+local AntiBan = {
+    active = true,
+    stealth = true,
+    
+    RandomDelay = function()
+        wait(math.random(50, 200) / 1000)
+    end,
+    
+    CleanNames = function(obj)
+        if obj and obj:IsA("GuiObject") then
+            obj.Name = "UI_" .. math.random(100, 999)
+        end
+    end,
+    
+    SafePrint = function(msg)
+        local tag = "[" .. math.random(1000, 9999) .. "]"
+        print(tag .. " " .. msg)
+    end
+}
+
+-- ====================================
+-- ИНТЕРФЕЙС
+-- ====================================
+
+AntiBan.RandomDelay()
+
+-- Главный GUI
+local MainGUI = Instance.new("ScreenGui")
+MainGUI.Name = GUI_NAME
+MainGUI.ResetOnSpawn = false
+MainGUI.Parent = game.CoreGui
+
+-- Главная кнопка (маленькая, незаметная)
+local MainButton = Instance.new("TextButton")
+MainButton.Name = "MB_" .. math.random(100, 999)
+MainButton.Text = "⚙️"
+MainButton.Size = UDim2.new(0, 45, 0, 45)
+MainButton.Position = UDim2.new(1, -55, 0, 200)
+MainButton.BackgroundColor3 = Color3.fromRGB(60, 60, 60)
+MainButton.TextColor3 = Color3.fromRGB(255, 255, 255)
+MainButton.Font = Enum.Font.SourceSansBold
+MainButton.TextSize = 20
+MainButton.BorderSizePixel = 0
+MainButton.Parent = MainGUI
+
+local Corner1 = Instance.new("UICorner")
+Corner1.CornerRadius = UDim.new(1, 0)
+Corner1.Parent = MainButton
+
+-- Меню
+local Menu = Instance.new("Frame")
+Menu.Name = MENU_NAME
+Menu.Size = UDim2.new(0, 220, 0, 260)
+Menu.Position = UDim2.new(0.5, -110, 0.5, -130)
+Menu.BackgroundColor3 = Color3.fromRGB(30, 30, 40)
+Menu.BorderSizePixel = 0
+Menu.Visible = false
+Menu.Parent = MainGUI
+
+local Corner2 = Instance.new("UICorner")
+Corner2.CornerRadius = UDim.new(0, 10)
+Corner2.Parent = Menu
+
+-- Заголовок
+local Title = Instance.new("TextLabel")
+Title.Text = "FPS ULTIMATE"
+Title.Size = UDim2.new(1, 0, 0, 35)
+Title.BackgroundColor3 = Color3.fromRGB(50, 50, 70)
+Title.TextColor3 = Color3.fromRGB(255, 255, 100)
+Title.Font = Enum.Font.SourceSansBold
+Title.TextSize = 16
+Title.Parent = Menu
+
+-- ====================================
+-- КНОПКИ ФУНКЦИЙ
+-- ====================================
+
+local buttons = {}
+
+-- 1. ESP
+buttons.ESP = Instance.new("TextButton")
+buttons.ESP.Text = "📡 Вх (ESP)"
+buttons.ESP.Size = UDim2.new(0.9, 0, 0, 35)
+buttons.ESP.Position = UDim2.new(0.05, 0, 0, 40)
+buttons.ESP.BackgroundColor3 = Color3.fromRGB(70, 70, 70)
+buttons.ESP.TextColor3 = Color3.fromRGB(255, 255, 255)
+buttons.ESP.Font = Enum.Font.SourceSansBold
+buttons.ESP.TextSize = 14
+buttons.ESP.Parent = Menu
+
+-- 2. AIMBOT
+buttons.AIM = Instance.new("TextButton")
+buttons.AIM.Text = "🎯 Аим (Fast)"
+buttons.AIM.Size = UDim2.new(0.9, 0, 0, 35)
+buttons.AIM.Position = UDim2.new(0.05, 0, 0, 85)
+buttons.AIM.BackgroundColor3 = Color3.fromRGB(70, 70, 70)
+buttons.AIM.TextColor3 = Color3.fromRGB(255, 255, 255)
+buttons.AIM.Font = Enum.Font.SourceSansBold
+buttons.AIM.TextSize = 14
+buttons.AIM.Parent = Menu
+
+-- 3. WALLBANG
+buttons.WALL = Instance.new("TextButton")
+buttons.WALL.Text = "🔫 WallBang"
+buttons.WALL.Size = UDim2.new(0.9, 0, 0, 35)
+buttons.WALL.Position = UDim2.new(0.05, 0, 0, 130)
+buttons.WALL.BackgroundColor3 = Color3.fromRGB(70, 70, 70)
+buttons.WALL.TextColor3 = Color3.fromRGB(255, 255, 255)
+buttons.WALL.Font = Enum.Font.SourceSansBold
+buttons.WALL.TextSize = 14
+buttons.WALL.Parent = Menu
+
+-- 4. BHOP
+buttons.BHOP = Instance.new("TextButton")
+buttons.BHOP.Text = "🐰 BHOP"
+buttons.BHOP.Size = UDim2.new(0.9, 0, 0, 35)
+buttons.BHOP.Position = UDim2.new(0.05, 0, 0, 175)
+buttons.BHOP.BackgroundColor3 = Color3.fromRGB(70, 70, 70)
+buttons.BHOP.TextColor3 = Color3.fromRGB(255, 255, 255)
+buttons.BHOP.Font = Enum.Font.SourceSansBold
+buttons.BHOP.TextSize = 14
+buttons.BHOP.Parent = Menu
+
+-- 5. Кнопка FOV настройки
+buttons.FOV = Instance.new("TextButton")
+buttons.FOV.Text = "🎯 FOV: " .. SETTINGS.AIM_FOV
+buttons.FOV.Size = UDim2.new(0.9, 0, 0, 30)
+buttons.FOV.Position = UDim2.new(0.05, 0, 0, 220)
+buttons.FOV.BackgroundColor3 = Color3.fromRGB(60, 60, 80)
+buttons.FOV.TextColor3 = Color3.fromRGB(200, 200, 255)
+buttons.FOV.Font = Enum.Font.SourceSans
+buttons.FOV.TextSize = 13
+buttons.FOV.Parent = Menu
+
+-- Статус
+local Status = Instance.new("TextLabel")
+Status.Text = "Готов"
+Status.Size = UDim2.new(1, -20, 0, 25)
+Status.Position = UDim2.new(0, 10, 0, 270)
+Status.TextColor3 = Color3.fromRGB(100, 255, 100)
+Status.BackgroundTransparency = 1
+Status.Font = Enum.Font.SourceSans
+Status.TextSize = 13
+Status.Parent = MainGUI
+
+AntiBan.SafePrint("Interface created")
+
+-- ====================================
+-- ESP СИСТЕМА
+-- ====================================
+
+local function ToggleESP()
+    SETTINGS.ESP = not SETTINGS.ESP
+    
+    if SETTINGS.ESP then
+        buttons.ESP.BackgroundColor3 = Color3.fromRGB(0, 150, 0)
+        Status.Text = "ESP: ON"
+        
+        -- Включение ESP
+        for _, player in pairs(Players:GetPlayers()) do
+            if player ~= LocalPlayer and player.Character then
+                local highlight = Instance.new("Highlight")
+                highlight.Name = "H_" .. math.random(100, 999)
+                highlight.FillColor = Color3.fromRGB(0, 255, 0)
+                highlight.FillTransparency = 0.7
+                highlight.OutlineColor = Color3.fromRGB(0, 255, 0)
+                highlight.Parent = player.Character
+                espHighlights[player] = highlight
+            end
+        end
+    else
+        buttons.ESP.BackgroundColor3 = Color3.fromRGB(70, 70, 70)
+        Status.Text = "ESP: OFF"
+        
+        -- Выключение ESP
+        for _, highlight in pairs(espHighlights) do
+            if highlight then
+                highlight:Destroy()
+            end
+        end
+        espHighlights = {}
+    end
+end
+
+-- ====================================
+-- AIMBOT СИСТЕМА (БЫСТРЫЙ)
+-- ====================================
+
+local function CreateFOVCircle()
+    if fovCircle then
+        fovCircle.Parent:Destroy()
+        fovCircle = nil
+    end
+    
+    local FOVGui = Instance.new("ScreenGui")
+    FOVGui.Name = "FOV_" .. math.random(100, 999)
+    FOVGui.Parent = MainGUI
+    
+    fovCircle = Instance.new("Frame")
+    fovCircle.Name = "Circle"
+    fovCircle.Size = UDim2.new(0, SETTINGS.AIM_FOV * 2, 0, SETTINGS.AIM_FOV * 2)
+    fovCircle.Position = UDim2.new(0.5, -SETTINGS.AIM_FOV, 0.5, -SETTINGS.AIM_FOV)
+    fovCircle.BackgroundTransparency = 1
+    fovCircle.Parent = FOVGui
+    
+    local CircleCorner = Instance.new("UICorner")
+    CircleCorner.CornerRadius = UDim.new(1, 0)
+    CircleCorner.Parent = fovCircle
+    
+    local CircleStroke = Instance.new("UIStroke")
+    CircleStroke.Color = Color3.fromRGB(255, 50, 50)
+    CircleStroke.Thickness = 2
+    CircleStroke.Transparency = 0.4
+    CircleStroke.Parent = fovCircle
+end
+
+local function StartAimbot()
+    CreateFOVCircle()
+    
+    aimConnection = RunService.RenderStepped:Connect(function()
+        if not SETTINGS.AIMBOT then return end
+        
+        local closestHead = nil
+        local closestDist = SETTINGS.AIM_FOV
+        
+        for _, player in pairs(Players:GetPlayers()) do
+            if player ~= LocalPlayer and player.Character then
+                local humanoid = player.Character:FindFirstChild("Humanoid")
+                local head = player.Character:FindFirstChild("Head")
+                
+                if humanoid and humanoid.Health > 0 and head then
+                    local screenPos, visible = Camera:WorldToViewportPoint(head.Position)
+                    if visible then
+                        local center = Vector2.new(Camera.ViewportSize.X/2, Camera.ViewportSize.Y/2)
+                        local pos = Vector2.new(screenPos.X, screenPos.Y)
+                        local dist = (pos - center).Magnitude
+                        
+                        if dist < closestDist then
+                            closestDist = dist
+                            closestHead = head
+                        end
+                    end
+                end
+            end
+        end
+        
+        -- Быстрое прицеливание
+        if closestHead then
+            Camera.CFrame = CFrame.new(Camera.CFrame.Position, closestHead.Position)
+        end
+    end)
+end
+
+local function ToggleAimbot()
+    SETTINGS.AIMBOT = not SETTINGS.AIMBOT
+    
+    if SETTINGS.AIMBOT then
+        buttons.AIM.BackgroundColor3 = Color3.fromRGB(0, 150, 0)
+        Status.Text = "AIMBOT: ON"
+        StartAimbot()
+    else
+        buttons.AIM.BackgroundColor3 = Color3.fromRGB(70, 70, 70)
+        Status.Text = "AIMBOT: OFF"
+        
+        if aimConnection then
+            aimConnection:Disconnect()
+            aimConnection = nil
+        end
+        
+        if fovCircle then
+            fovCircle.Parent:Destroy()
+            fovCircle = nil
+        end
+    end
+end
+
+-- ====================================
+-- WALLBANG СИСТЕМА
+-- ====================================
+
+local function ToggleWallbang()
+    SETTINGS.WALLBANG = not SETTINGS.WALLBANG
+    
+    if SETTINGS.WALLBANG then
+        buttons.WALL.BackgroundColor3 = Color3.fromRGB(0, 150, 0)
+        Status.Text = "WALLBANG: ON"
+        
+        -- Делаем стены прозрачными
+        for _, part in pairs(workspace:GetDescendants()) do
+            if part:IsA("BasePart") then
+                -- Проверяем что это не часть игрока
+                local isPlayerPart = false
+                local parent = part.Parent
+                while parent do
+                    if parent:IsA("Model") and Players:GetPlayerFromCharacter(parent) then
+                        isPlayerPart = true
+                        break
+                    end
+                    parent = parent.Parent
+                end
+                
+                if not isPlayerPart then
+                    -- Сохраняем оригинал
+                    table.insert(wallbangParts, {
+                        Part = part,
+                        CanCollide = part.CanCollide,
+                        Transparency = part.Transparency
+                    })
+                    
+                    -- Делаем прозрачным и проходимым
+                    part.CanCollide = false
+                    part.Transparency = 0.8
+                end
+            end
+        end
+    else
+        buttons.WALL.BackgroundColor3 = Color3.fromRGB(70, 70, 70)
+        Status.Text = "WALLBANG: OFF"
+        
+        -- Восстанавливаем стены
+        for _, data in pairs(wallbangParts) do
+            if data.Part and data.Part.Parent then
+                data.Part.CanCollide = data.CanCollide
+                data.Part.Transparency = data.Transparency
+            end
+        end
+        wallbangParts = {}
+    end
+end
+
+-- ====================================
+-- BHOP СИСТЕМА
+-- ====================================
+
+local function StartBHOP()
+    local isJumping = false
+    local jumpCount = 0
+    
+    bhopConnection = RunService.Heartbeat:Connect(function()
+        if not SETTINGS.BHOP then return end
+        
+        local character = LocalPlayer.Character
+        if not character then return end
+        
+        local humanoid = character:FindFirstChild("Humanoid")
+        if not humanoid then return end
+        
+        -- Проверяем нажат ли SPACE
+        if UserInputService:IsKeyDown(Enum.KeyCode.Space) then
+            -- Авто-прыжок
+            if humanoid.FloorMaterial ~= Enum.Material.Air and not isJumping then
+                humanoid.Jump = true
+                isJumping = true
+                jumpCount = jumpCount + 1
+                
+                -- Увеличиваем скорость
+                local newSpeed = 16 + (jumpCount * 4)
+                if newSpeed > SETTINGS.BHOP_SPEED then
+                    newSpeed = SETTINGS.BHOP_SPEED
+                end
+                
+                humanoid.WalkSpeed = newSpeed
+            end
+            
+            -- Сброс флага когда в воздухе
+            if humanoid.FloorMaterial == Enum.Material.Air then
+                isJumping = false
+            end
+        else
+            -- Сброс скорости
+            humanoid.WalkSpeed = 16
+            jumpCount = 0
+            isJumping = false
+        end
+    end)
+end
+
+local function ToggleBHOP()
+    SETTINGS.BHOP = not SETTINGS.BHOP
+    
+    if SETTINGS.BHOP then
+        buttons.BHOP.BackgroundColor3 = Color3.fromRGB(0, 150, 0)
+        Status.Text = "BHOP: ON (Hold SPACE)"
+        StartBHOP()
+    else
+        buttons.BHOP.BackgroundColor3 = Color3.fromRGB(70, 70, 70)
+        Status.Text = "BHOP: OFF"
+        
+        if bhopConnection then
+            bhopConnection:Disconnect()
+            bhopConnection = nil
+        end
+        
+        -- Сброс скорости
+        if LocalPlayer.Character then
+            local humanoid = LocalPlayer.Character:FindFirstChild("Humanoid")
+            if humanoid then
+                humanoid.WalkSpeed = 16
+            end
+        end
+    end
+end
+
+-- ====================================
+-- УПРАВЛЕНИЕ FOV
+-- ====================================
+
+buttons.FOV.MouseButton1Click:Connect(function()
+    if SETTINGS.AIM_FOV == 100 then
+        SETTINGS.AIM_FOV = 150
+    elseif SETTINGS.AIM_FOV == 150 then
+        SETTINGS.AIM_FOV = 80
+    else
+        SETTINGS.AIM_FOV = 100
+    end
+    
+    buttons.FOV.Text = "🎯 FOV: " .. SETTINGS.AIM_FOV
+    
+    -- Обновляем круг если аимбот активен
+    if SETTINGS.AIMBOT then
+        CreateFOVCircle()
+    end
+end)
+
+-- ====================================
+-- ОБРАБОТЧИКИ КНОПОК
+-- ====================================
+
+MainButton.MouseButton1Click:Connect(function()
+    Menu.Visible = not Menu.Visible
+    AntiBan.CleanNames(Menu)
+end)
+
+buttons.ESP.MouseButton1Click:Connect(function()
+    ToggleESP()
+end)
+
+buttons.AIM.MouseButton1Click:Connect(function()
+    ToggleAimbot()
+end)
+
+buttons.WALL.MouseButton1Click:Connect(function()
+    ToggleWallbang()
+end)
+
+buttons.BHOP.MouseButton1Click:Connect(function()
+    ToggleBHOP()
+end)
+
+-- ====================================
+-- АВТО-ОБНОВЛЕНИЕ
+-- ====================================
+
+Players.PlayerAdded:Connect(function(player)
+    player.CharacterAdded:Connect(function(char)
+        if SETTINGS.ESP and player ~= LocalPlayer then
+            local highlight = Instance.new("Highlight")
+            highlight.Name = "H_" .. math.random(100, 999)
+            highlight.FillColor = Color3.fromRGB(0, 255, 0)
+            highlight.FillTransparency = 0.7
+            highlight.OutlineColor = Color3.fromRGB(0, 255, 0)
+            highlight.Parent = char
+            espHighlights[player] = highlight
+        end
+    end)
+end)
+
+Players.PlayerRemoving:Connect(function(player)
+    if espHighlights[player] then
+        espHighlights[player]:Destroy()
+        espHighlights[player] = nil
+    end
+end)
+
+-- ====================================
+-- ЗАПУСК
+-- ====================================
+
+AntiBan.SafePrint("\n" .. string.rep("=", 50))
+AntiBan.SafePrint("🔥 FPS CLICK ULTIMATE LOADED")
+AntiBan.SafePrint(string.rep("=", 50))
+AntiBan.SafePrint("📍 Ищите серую кнопку: ⚙️")
+AntiBan.SafePrint("📍 Расположение: справа, середина")
+AntiBan.SafePrint("\n🎯 ВСЕ ФУНКЦИИ:")
+AntiBan.SafePrint("   1. 📡 Вх - ESP подсветка игроков")
+AntiBan.SafePrint("   2. 🎯 Аим - Быстрый аимбот + FOV круг")
+AntiBan.SafePrint("   3. 🔫 WallBang - Стрельба через стены")
+AntiBan.SafePrint("   4. 🐰 BHOP - Авто-прыжки + скорость")
+AntiBan.SafePrint("\n⚙️ Управление:")
+AntiBan.SafePrint("   • Нажмите ⚙️ для открытия меню")
+AntiBan.SafePrint("   • BHOP: держите SPACE для прыжков")
+AntiBan.SafePrint("   • FOV: настройка размера круга")
+AntiBan.SafePrint(string.rep("=", 50))
+
+-- Тихая загрузка
+game:GetService("StarterGui"):SetCore("SendNotification", {
+    Title = "FPS Loaded",
+    Text = "Button: ⚙️",
+    Duration = 3
+})
+
+Status.Text = "Ready"
+AntiBan.SafePrint("✅ System ready!")
